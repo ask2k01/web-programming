@@ -206,16 +206,23 @@
   <script type="text/babel">
     const { useEffect, useMemo, useState } = React;
     const GITHUB_API = "https://api.github.com";
+    const DEFAULT_GITHUB_USERNAME = "ask2k01";
 
     function Loading({ label = "Loading from GitHub..." }) {
       return <p className="status" role="status"><span className="spinner" aria-hidden="true"></span>{label}</p>;
     }
 
     function FetchMessage({ loading, error, data, emptyText, children }) {
-      if (loading) return <Loading />;
-      if (error) return <p className="status error" role="alert">GitHub API: {error}</p>;
+      if (loading && !data) return <Loading />;
+      if (error && !data) return <p className="status error" role="alert">GitHub API: {error}</p>;
       if (!data) return <p className="status">{emptyText}</p>;
-      return children;
+      return (
+        <>
+          {loading && <p className="status" role="status">Refreshing saved GitHub data...</p>}
+          {error && <p className="status error" role="status">GitHub API: {error}</p>}
+          {children}
+        </>
+      );
     }
 
     function ProjectsPage({ username, onOpenProject }) {
@@ -375,8 +382,8 @@
     }
 
     function GithubPortfolio() {
-      const [usernameInput, setUsernameInput] = useState("octocat");
-      const [username, setUsername] = useState("octocat");
+      const [usernameInput, setUsernameInput] = useState(DEFAULT_GITHUB_USERNAME);
+      const [username, setUsername] = useState(DEFAULT_GITHUB_USERNAME);
       const [route, setRoute] = useState(readRoute);
       const [dark, setDark] = useState(false);
 
@@ -440,12 +447,12 @@
             <div className="hero-count" aria-label="Live GitHub data">GH</div>
           </header>
 
-          <p className="setup-note"><strong>Before publishing:</strong> replace “octocat” with your GitHub username. This demo uses GitHub’s public unauthenticated API, which has rate limits. No personal access token belongs in browser code.</p>
+          <p className="setup-note"><strong>GitHub account:</strong> this portfolio loads public repositories for <strong>{username}</strong>. Successful responses are cached in this browser for 30 minutes to reduce API calls. If GitHub’s shared rate limit is reached, wait until the displayed reset time; never put a personal access token in browser code.</p>
 
           <form className="username-form" onSubmit={submitUsername}>
             <div className="username-field">
               <label className="label" htmlFor="github-username">GitHub username</label>
-              <input className="control" id="github-username" value={usernameInput} onChange={event => setUsernameInput(event.target.value)} placeholder="your-github-username" />
+              <input className="control" id="github-username" value={usernameInput} onChange={event => setUsernameInput(event.target.value)} placeholder="GitHub username" />
             </div>
             <button className="button" type="submit">Load portfolio</button>
           </form>

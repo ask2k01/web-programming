@@ -1,0 +1,790 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <meta name="description" content="Week 14 React API integration lab: fetch data, model loading and errors, cancel requests, and try REST methods.">
+  <title>Week 14 | API Integration with React</title>
+  <script defer crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script defer crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script defer src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #172033;
+      background: #f3f5fa;
+      --ink: #172033;
+      --muted: #647087;
+      --paper: #fff;
+      --canvas: #f3f5fa;
+      --line: #dce2ed;
+      --blue: #4667df;
+      --blue-dark: #2f4fc2;
+      --blue-soft: #e9edff;
+      --teal: #0e8b82;
+      --green: #18764d;
+      --red: #a63c3c;
+      --amber: #9a5b05;
+      --navy: #111827;
+      --shadow: 0 12px 30px rgb(23 32 51 / 7%);
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      color: #edf2ff;
+      background: #101522;
+      --ink: #edf2ff;
+      --muted: #b7c0d2;
+      --paper: #1b2333;
+      --canvas: #101522;
+      --line: #364156;
+      --blue-soft: #293455;
+      --green: #85ddb2;
+      --red: #ff9a9a;
+      --amber: #ffd17a;
+      --shadow: 0 12px 30px rgb(0 0 0 / 20%);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 92% 3%, rgb(70 103 223 / 12%), transparent 25rem),
+        var(--canvas);
+      color: var(--ink);
+      line-height: 1.55;
+      transition: background-color 160ms ease, color 160ms ease;
+    }
+
+    a, button, input, textarea, select { font: inherit; }
+    a { color: var(--blue-dark); }
+    :root[data-theme="dark"] a { color: #b7c4ff; }
+    button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+      outline: 3px solid #ed815e;
+      outline-offset: 3px;
+    }
+
+    .page { width: min(1200px, 100%); margin: 0 auto; padding: 22px clamp(16px, 4vw, 46px) 50px; }
+    .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 25px; }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      color: var(--ink);
+      font-size: 0.81rem;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-decoration: none;
+      text-transform: uppercase;
+    }
+
+    .brand-mark { display: grid; width: 35px; height: 35px; place-items: center; border-radius: 12px 12px 12px 4px; background: #b7f171; color: #172033; }
+    .nav-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+    .nav-tools a { font-size: 0.85rem; font-weight: 800; text-decoration: none; }
+    .nav-tools a:hover { text-decoration: underline; text-underline-offset: 4px; }
+    .theme-button {
+      min-height: 36px;
+      padding: 6px 11px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--paper);
+      color: var(--ink);
+      font-size: 0.78rem;
+      font-weight: 850;
+      cursor: pointer;
+    }
+
+    .hero {
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 145px;
+      align-items: center;
+      gap: 24px;
+      overflow: hidden;
+      margin-bottom: 18px;
+      padding: clamp(26px, 5vw, 45px);
+      border-radius: 26px 26px 60px 26px;
+      background:
+        radial-gradient(circle at 85% 20%, rgb(70 103 223 / 45%), transparent 19rem),
+        var(--navy);
+      color: #fff;
+      isolation: isolate;
+    }
+
+    .hero::after {
+      position: absolute;
+      z-index: -1;
+      right: -85px;
+      bottom: -180px;
+      width: 350px;
+      height: 350px;
+      border: 1px solid rgb(183 241 113 / 36%);
+      border-radius: 50%;
+      box-shadow: 0 0 0 34px rgb(183 241 113 / 5%), 0 0 0 70px rgb(183 241 113 / 3%);
+      content: "";
+    }
+
+    .eyebrow { margin: 0 0 11px; color: #b7f171; font-size: 0.72rem; font-weight: 900; letter-spacing: 0.15em; text-transform: uppercase; }
+    h1 { max-width: 760px; margin: 0; font-size: clamp(2.25rem, 6vw, 4.25rem); letter-spacing: -0.07em; line-height: 1.03; }
+    .hero-copy { max-width: 700px; margin: 15px 0 0; color: #d8dfef; }
+    .hero-badge {
+      display: grid;
+      width: 116px;
+      height: 116px;
+      place-items: center;
+      justify-self: center;
+      border: 1px solid rgb(255 255 255 / 27%);
+      border-radius: 50% 50% 50% 16px;
+      background: rgb(255 255 255 / 7%);
+      color: #b7f171;
+      font-size: 2rem;
+      font-weight: 950;
+      transform: rotate(7deg);
+    }
+
+    .objectives {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 14px;
+      align-items: start;
+      margin: 0 0 19px;
+      padding: 15px 17px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--paper);
+    }
+
+    .objectives h2 { margin: 0; font-size: 0.95rem; }
+    .objectives ul { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; padding-left: 18px; color: var(--muted); font-size: 0.82rem; }
+    .section-heading { display: flex; align-items: end; justify-content: space-between; gap: 15px; margin: 25px 0 13px; }
+    .section-heading h2 { margin: 0; font-size: 1.36rem; letter-spacing: -0.04em; }
+    .section-heading p { max-width: 620px; margin: 0; color: var(--muted); font-size: 0.84rem; }
+    .demo-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 15px; }
+
+    .lesson-card, .info-card, .cheat-sheet {
+      min-width: 0;
+      padding: 19px;
+      border: 1px solid var(--line);
+      border-radius: 17px;
+      background: var(--paper);
+      box-shadow: var(--shadow);
+    }
+
+    .lesson-card.wide { grid-column: 1 / -1; }
+    .card-heading { display: flex; align-items: flex-start; gap: 11px; margin-bottom: 8px; }
+    .step {
+      display: grid;
+      flex: 0 0 34px;
+      width: 34px;
+      height: 34px;
+      place-items: center;
+      border-radius: 11px 11px 11px 3px;
+      background: var(--blue-soft);
+      color: var(--blue-dark);
+      font-size: 0.78rem;
+      font-weight: 950;
+    }
+
+    h3 { margin: 1px 0 0; color: var(--ink); font-size: 1.07rem; letter-spacing: -0.02em; }
+    .description { margin: 0 0 13px; color: var(--muted); font-size: 0.85rem; }
+    .demo { padding: 13px; border: 1px solid var(--line); border-radius: 12px; background: color-mix(in srgb, var(--canvas) 72%, var(--paper)); }
+    .button-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 11px; }
+    .button {
+      min-height: 38px;
+      padding: 8px 13px;
+      border: 0;
+      border-radius: 9px;
+      background: var(--blue-dark);
+      color: #fff;
+      font-size: 0.81rem;
+      font-weight: 850;
+      cursor: pointer;
+    }
+
+    .button:hover { background: var(--blue); }
+    .button.secondary { border: 1px solid var(--line); background: var(--paper); color: var(--ink); }
+    .button.secondary:hover { border-color: var(--blue); }
+    .button.danger { background: #a3413b; }
+    .button:disabled { cursor: not-allowed; opacity: 0.55; }
+    .status { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--muted); font-size: 0.84rem; }
+    .status.error { color: var(--red); font-weight: 750; }
+    .status.success { color: var(--green); font-weight: 800; }
+    .spinner {
+      width: 16px;
+      height: 16px;
+      flex: 0 0 16px;
+      border: 2px solid var(--line);
+      border-top-color: var(--blue);
+      border-radius: 50%;
+      animation: spin 700ms linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .user-list { display: grid; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
+    .user-item {
+      display: grid;
+      grid-template-columns: 35px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 10px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--paper);
+    }
+
+    .user-avatar { display: grid; width: 35px; height: 35px; place-items: center; border-radius: 50%; background: var(--blue-soft); color: var(--blue-dark); font-size: 0.78rem; font-weight: 900; }
+    .user-name { margin: 0; color: var(--ink); font-size: 0.86rem; font-weight: 850; }
+    .user-email { margin: 1px 0 0; color: var(--muted); font-size: 0.76rem; overflow-wrap: anywhere; }
+    .user-city { color: var(--muted); font-size: 0.74rem; text-align: right; }
+    .input-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 9px; align-items: end; }
+    .field-label { display: block; margin: 0 0 5px; color: var(--ink); font-size: 0.81rem; font-weight: 800; }
+    .control {
+      display: block;
+      width: 100%;
+      min-height: 39px;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--paper);
+      color: var(--ink);
+    }
+
+    textarea.control { min-height: 78px; resize: vertical; }
+    .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .post-result { margin-top: 12px; padding: 13px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+    .post-result h4 { margin: 0 0 6px; color: var(--ink); font-size: 0.98rem; }
+    .post-result p { margin: 0; color: var(--muted); font-size: 0.82rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .post-meta { margin: 0 0 7px !important; color: var(--teal) !important; font-size: 0.72rem !important; font-weight: 850; text-transform: uppercase; }
+    .api-note { margin: 10px 0 0; padding: 10px 11px; border-radius: 9px; background: var(--blue-soft); color: var(--muted); font-size: 0.77rem; }
+    .request-log { margin: 10px 0 0; padding: 10px; overflow-wrap: anywhere; border-radius: 8px; background: var(--navy); color: #e9efff; font: 0.73rem/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; }
+    .warning-note { padding: 12px 14px; border: 1px solid #ead4a6; border-radius: 11px; background: #fff8e9; color: #76500c; font-size: 0.81rem; }
+    :root[data-theme="dark"] .warning-note { border-color: #705b34; background: #342c1d; color: #ffe0a0; }
+    .warning-note strong { color: inherit; }
+    .exercises { display: grid; gap: 10px; }
+    .exercise {
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      background: var(--paper);
+    }
+
+    .exercise h3 { font-size: 0.9rem; }
+    .exercise p { margin: 6px 0 0; color: var(--muted); font-size: 0.82rem; }
+    .exercise details { margin-top: 8px; }
+    .exercise summary, .code-details summary { width: fit-content; color: var(--blue-dark); font-size: 0.78rem; font-weight: 850; cursor: pointer; }
+    :root[data-theme="dark"] .exercise summary, :root[data-theme="dark"] .code-details summary { color: #b7c4ff; }
+    .code-details { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; }
+    pre { max-width: 100%; margin: 9px 0 0; padding: 11px; overflow: auto; border-radius: 9px; background: var(--navy); color: #e9efff; font-size: 0.72rem; line-height: 1.55; white-space: pre; }
+    code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+    .info-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; margin-top: 18px; }
+    .info-card h2, .cheat-sheet h2 { margin: 0; font-size: 1.2rem; letter-spacing: -0.03em; }
+    .info-card > p, .cheat-sheet > p { margin: 6px 0 13px; color: var(--muted); font-size: 0.83rem; }
+    .cors-list { display: grid; gap: 8px; margin: 0; padding-left: 18px; color: var(--muted); font-size: 0.81rem; }
+    .cors-list strong { color: var(--ink); }
+    .cheat-sheet { margin-top: 18px; }
+    .cheat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .cheat-card { min-width: 0; padding: 11px; border: 1px solid var(--line); border-radius: 10px; background: color-mix(in srgb, var(--canvas) 72%, var(--paper)); }
+    .cheat-card h3 { margin: 0 0 7px; color: var(--blue-dark); font-size: 0.81rem; }
+    :root[data-theme="dark"] .cheat-card h3 { color: #b7c4ff; }
+    .cheat-card pre { margin: 0; padding: 9px; font-size: 0.67rem; }
+    footer { margin-top: 23px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.8rem; }
+
+    @media (max-width: 900px) { .cheat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 680px) {
+      .hero { grid-template-columns: 1fr; border-radius: 20px 20px 45px 20px; }
+      .hero-badge { width: 78px; height: 78px; justify-self: start; font-size: 1.45rem; transform: none; }
+      .objectives { grid-template-columns: 1fr; gap: 6px; }
+      .demo-grid, .info-grid { grid-template-columns: 1fr; }
+      .lesson-card.wide { grid-column: auto; }
+      .lesson-card, .info-card, .cheat-sheet { padding: 15px; }
+    }
+
+    @media (max-width: 450px) {
+      .page { padding-inline: 14px; }
+      .field-grid, .cheat-grid { grid-template-columns: 1fr; }
+      .user-item { grid-template-columns: 35px minmax(0, 1fr); }
+      .user-city { grid-column: 2; text-align: left; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div id="api-root"></div>
+  <script type="text/babel">
+    const { useEffect, useState } = React;
+    const API_BASE = "https://jsonplaceholder.typicode.com";
+
+    function LessonCard({ step, title, description, snippet, className = "", children }) {
+      return (
+        <section className={`lesson-card ${className}`} aria-labelledby={`lesson-title-${step}`}>
+          <div className="card-heading">
+            <span className="step" aria-hidden="true">{step}</span>
+            <h3 id={`lesson-title-${step}`}>{title}</h3>
+          </div>
+          <p className="description">{description}</p>
+          <div className="demo">{children}</div>
+          <details className="code-details">
+            <summary>Show React pattern</summary>
+            <pre><code>{snippet}</code></pre>
+          </details>
+        </section>
+      );
+    }
+
+    function LoadingStatus({ children = "Loading data..." }) {
+      return <p className="status" role="status"><span className="spinner" aria-hidden="true"></span>{children}</p>;
+    }
+
+    function UserDirectory() {
+      const [users, setUsers] = useState([]);
+      const [loading, setLoading] = useState(true);
+      const [error, setError] = useState("");
+      const [retry, setRetry] = useState(0);
+
+      useEffect(() => {
+        const controller = new AbortController();
+        let isActive = true;
+
+        async function loadUsers() {
+          setLoading(true);
+          setError("");
+
+          try {
+            const response = await fetch(`${API_BASE}/users`, { signal: controller.signal });
+            if (!response.ok) throw new Error(`HTTP ${response.status}: ${response.statusText || "Request failed"}`);
+            const data = await response.json();
+            if (!Array.isArray(data)) throw new Error("The API returned an unexpected data format.");
+            if (isActive) setUsers(data);
+          } catch (requestError) {
+            if (requestError.name !== "AbortError" && isActive) {
+              setError(requestError.message || "Unable to load users.");
+            }
+          } finally {
+            if (isActive) setLoading(false);
+          }
+        }
+
+        loadUsers();
+        return () => {
+          isActive = false;
+          controller.abort();
+        };
+      }, [retry]);
+
+      return (
+        <div>
+          {loading && <LoadingStatus>Loading users from JSONPlaceholder...</LoadingStatus>}
+          {!loading && error && (
+            <div>
+              <p className="status error" role="alert">Could not load users: {error}</p>
+              <div className="button-row">
+                <button className="button secondary" type="button" onClick={() => setRetry(value => value + 1)}>Try again</button>
+              </div>
+            </div>
+          )}
+          {!loading && !error && (
+            <div>
+              <p className="status success" role="status">Loaded {users.length} users · GET /users</p>
+              <ul className="user-list">
+                {users.map(user => (
+                  <li className="user-item" key={user.id}>
+                    <span className="user-avatar" aria-hidden="true">{user.name.split(" ").map(part => part[0]).slice(0, 2).join("")}</span>
+                    <div>
+                      <p className="user-name">{user.name}</p>
+                      <p className="user-email">{user.email}</p>
+                    </div>
+                    <span className="user-city">{user.address.city}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    function PostDetail() {
+      const [postId, setPostId] = useState("1");
+      const [reloadCount, setReloadCount] = useState(0);
+      const [post, setPost] = useState(null);
+      const [loading, setLoading] = useState(true);
+      const [error, setError] = useState("");
+
+      useEffect(() => {
+        const controller = new AbortController();
+        let isActive = true;
+
+        async function loadPost() {
+          setLoading(true);
+          setError("");
+          setPost(null);
+
+          try {
+            const response = await fetch(`${API_BASE}/posts/${postId}`, { signal: controller.signal });
+            if (!response.ok) throw new Error(`HTTP ${response.status}: ${response.statusText || "Request failed"}`);
+            const data = await response.json();
+            if (!data || !data.id || !data.title) throw new Error("No matching post was returned.");
+            if (isActive) setPost(data);
+          } catch (requestError) {
+            if (requestError.name !== "AbortError" && isActive) {
+              setError(requestError.message || "Unable to load this post.");
+            }
+          } finally {
+            if (isActive) setLoading(false);
+          }
+        }
+
+        loadPost();
+        return () => {
+          isActive = false;
+          controller.abort();
+        };
+      }, [postId, reloadCount]);
+
+      return (
+        <div>
+          <div className="input-row">
+            <div>
+              <label className="field-label" htmlFor="post-id">Choose a post</label>
+              <select className="control" id="post-id" value={postId} onChange={event => setPostId(event.target.value)}>
+                {[1, 2, 3, 4, 5].map(id => <option value={String(id)} key={id}>Post #{id}</option>)}
+                <option value="101">Post #101 · 404 example</option>
+              </select>
+            </div>
+            <button className="button secondary" type="button" onClick={() => setReloadCount(count => count + 1)} disabled={loading}>Refresh</button>
+          </div>
+          <p className="api-note">Changing the post ID starts a new request and aborts the previous one. Post #101 demonstrates why checking <code>response.ok</code> matters: fetch does not reject just because the server returns 404.</p>
+          {loading && <LoadingStatus>Loading post #{postId}...</LoadingStatus>}
+          {!loading && error && <p className="status error" role="alert">Could not load post: {error}</p>}
+          {!loading && !error && post && (
+            <article className="post-result">
+              <p className="post-meta">POST {post.id} · USER {post.userId}</p>
+              <h4>{post.title}</h4>
+              <p>{post.body}</p>
+            </article>
+          )}
+        </div>
+      );
+    }
+
+    function RestMethodsDemo() {
+      const [title, setTitle] = useState("");
+      const [body, setBody] = useState("");
+      const [busy, setBusy] = useState(false);
+      const [result, setResult] = useState(null);
+      const [error, setError] = useState("");
+
+      async function sendRequest(method) {
+        setBusy(true);
+        setError("");
+        setResult(null);
+
+        const isDelete = method === "DELETE";
+        const resourceId = method === "POST" ? "" : "/1";
+        const options = { method };
+        if (!isDelete) {
+          options.headers = { "Content-Type": "application/json; charset=UTF-8" };
+          options.body = JSON.stringify({
+            title: title.trim() || "A React API learning note",
+            body: body.trim() || "Practicing requests with the Fetch API.",
+            userId: 1
+          });
+        }
+
+        try {
+          const response = await fetch(`${API_BASE}/posts${resourceId}`, options);
+          if (!response.ok) throw new Error(`HTTP ${response.status}: ${response.statusText || "Request failed"}`);
+          const responseData = response.status === 204 ? null : await response.json();
+          setResult({
+            method,
+            status: response.status,
+            data: responseData
+          });
+        } catch (requestError) {
+          setError(requestError.message || `${method} request failed.`);
+        } finally {
+          setBusy(false);
+        }
+      }
+
+      return (
+        <div>
+          <div className="field-grid">
+            <div>
+              <label className="field-label" htmlFor="post-title">Post title</label>
+              <input className="control" id="post-title" value={title} onChange={event => setTitle(event.target.value)} placeholder="A short title" />
+            </div>
+            <div>
+              <label className="field-label" htmlFor="post-body">Post body</label>
+              <textarea className="control" id="post-body" value={body} onChange={event => setBody(event.target.value)} placeholder="A few words..." />
+            </div>
+          </div>
+          <div className="button-row">
+            <button className="button" type="button" onClick={() => sendRequest("POST")} disabled={busy}>{busy ? "Sending..." : "POST · Create"}</button>
+            <button className="button secondary" type="button" onClick={() => sendRequest("PUT")} disabled={busy}>{busy ? "Sending..." : "PUT · Replace #1"}</button>
+            <button className="button danger" type="button" onClick={() => sendRequest("DELETE")} disabled={busy}>{busy ? "Sending..." : "DELETE · Remove #1"}</button>
+          </div>
+          <p className="api-note">JSONPlaceholder is a mock API: writes return sample responses but do not permanently change its data.</p>
+          {busy && <div style={{ marginTop: 10 }}><LoadingStatus>Sending request...</LoadingStatus></div>}
+          {error && <p className="status error" role="alert" style={{ marginTop: 10 }}>Request failed: {error}</p>}
+          {result && (
+            <div>
+              <p className="status success" role="status" style={{ marginTop: 10 }}>{result.method} completed · HTTP {result.status}</p>
+              <pre className="request-log">{result.data ? JSON.stringify(result.data, null, 2) : "Request completed; the server returned no JSON body."}</pre>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    function Exercise({ title, children, answer }) {
+      return (
+        <article className="exercise">
+          <h3>{title}</h3>
+          <p>{children}</p>
+          <details>
+            <summary>Show answer</summary>
+            <p>{answer}</p>
+          </details>
+        </article>
+      );
+    }
+
+    function CheatCard({ title, code }) {
+      return (
+        <article className="cheat-card">
+          <h3>{title}</h3>
+          <pre><code>{code}</code></pre>
+        </article>
+      );
+    }
+
+    function ApiLab() {
+      const [dark, setDark] = useState(false);
+      useEffect(() => {
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+      }, [dark]);
+
+      return (
+        <main className="page">
+          <nav className="topbar" aria-label="Page navigation">
+            <a className="brand" href="../index.html"><span className="brand-mark" aria-hidden="true">A</span> Aung Sett Khine</a>
+            <div className="nav-tools">
+              <a href="../index.html">Portfolio</a>
+              <a href="../week%2013_2/index.html">Week 13_2 · Forms</a>
+              <a href="../week%2014_1/index.html">Week 14_1 GitHub portfolio homework</a>
+              <button className="theme-button" type="button" onClick={() => setDark(value => !value)} aria-pressed={dark}>
+                {dark ? "☀️ Light" : "🌙 Dark"}
+              </button>
+            </div>
+          </nav>
+
+          <header className="hero">
+            <div>
+              <p className="eyebrow">Web Programming · K0126_002 · Week 14 Monday</p>
+              <h1>API Integration with React</h1>
+              <p className="hero-copy">Fetch real REST API data in React, represent every async state, cancel stale work, and send POST, PUT, and DELETE requests safely.</p>
+            </div>
+            <div className="hero-badge" aria-label="Four interactive lessons">API</div>
+          </header>
+
+          <section className="objectives" aria-labelledby="objectives-title">
+            <h2 id="objectives-title">Learning objectives</h2>
+            <ul>
+              <li>Model loading, error, and data states</li>
+              <li>Fetch inside useEffect and check response.ok</li>
+              <li>Cancel stale requests with AbortController</li>
+              <li>Send JSON with REST methods</li>
+              <li>Understand CORS and protect API secrets</li>
+            </ul>
+          </section>
+
+          <p className="api-note" style={{ marginBottom: 18 }}>
+            <strong>Week 14_1 homework:</strong> build a GitHub-powered projects and profile page.{" "}
+            <a href="../week%2014_1/index.html">Open the Week 14_1 interactive homework demo →</a>
+          </p>
+
+          <div className="section-heading">
+            <h2>Try the patterns</h2>
+            <p>These demos call JSONPlaceholder. If your network or browser blocks the request, an error and retry control will appear.</p>
+          </div>
+
+          <div className="demo-grid">
+            <LessonCard
+              step="01"
+              title="Loading / error / data"
+              description="Load a real user list on mount. The effect checks HTTP status, handles errors, and aborts the request when cleaned up."
+              snippet={`const [users, setUsers] = useState([]);
+const [loading, setLoading] = useState(true);
+const [error, setError] = useState("");
+
+useEffect(() => {
+  const controller = new AbortController();
+  async function load() {
+    try {
+      const response = await fetch(url, { signal: controller.signal });
+      if (!response.ok) throw new Error(\`HTTP \${response.status}\`);
+      setUsers(await response.json());
+    } catch (error) {
+      if (error.name !== "AbortError") setError(error.message);
+    }
+  }
+  load();
+  return () => controller.abort();
+}, []);`}
+            >
+              <UserDirectory />
+            </LessonCard>
+
+            <LessonCard
+              step="02"
+              title="Fetch when an ID changes"
+              description="Choose a post to trigger a dependency-based fetch. A cleanup aborts the previous request if you switch quickly."
+              snippet={`useEffect(() => {
+  const controller = new AbortController();
+  async function loadPost() {
+    try {
+      const response = await fetch(
+        \`/posts/\${postId}\`,
+        { signal: controller.signal }
+      );
+      if (!response.ok) throw new Error(\`HTTP \${response.status}\`);
+      setPost(await response.json());
+    } catch (error) {
+      if (error.name !== "AbortError") setError(error.message);
+    }
+  }
+  loadPost();
+  return () => controller.abort();
+}, [postId]);`}
+            >
+              <PostDetail />
+            </LessonCard>
+
+            <LessonCard
+              step="03"
+              title="POST, PUT & DELETE"
+              description="Send requests with the Fetch API. Inspect the response status and JSON returned by the mock server."
+              className="wide"
+              snippet={`const response = await fetch(url, {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ title, body, userId: 1 })
+});
+if (!response.ok) throw new Error(\`HTTP \${response.status}\`);
+const created = await response.json();`}
+            >
+              <RestMethodsDemo />
+            </LessonCard>
+          </div>
+
+          <section className="info-grid" aria-label="API concepts">
+            <article className="info-card">
+              <h2>CORS: browser and server</h2>
+              <p>Cross-Origin Resource Sharing controls whether a browser page can read a response from another origin.</p>
+              <ul className="cors-list">
+                <li><strong>The API server</strong> must allow your page’s origin using CORS response headers.</li>
+                <li><strong>The browser</strong> enforces this policy. cURL and server-to-server requests are not blocked by browser CORS.</li>
+                <li>A development proxy can help locally; production needs a server/API that permits the origin.</li>
+                <li>A CORS error is not fixed by disabling browser security or changing React fetch syntax.</li>
+              </ul>
+            </article>
+            <article className="info-card">
+              <h2>API keys &amp; environment variables</h2>
+              <p>Environment variables help configure builds, but frontend values are not secret once shipped to a browser.</p>
+              <ul className="cors-list">
+                <li>Vite exposes <code>VITE_*</code> variables in the client bundle. Never put private credentials there.</li>
+                <li>Keep local environment files out of version control; commit only placeholders in an example file.</li>
+                <li>For private keys, call your own backend or serverless function; it can keep secrets on the server.</li>
+              </ul>
+              <pre><code>{`# .env.example — placeholders only
+VITE_API_BASE_URL=https://api.example.com
+
+// Frontend config; not a private secret
+const baseUrl = import.meta.env.VITE_API_BASE_URL;`}</code></pre>
+            </article>
+          </section>
+
+          <section className="info-card" style={{ marginTop: 18 }} aria-labelledby="exercises-title">
+            <h2 id="exercises-title">Practice exercises</h2>
+            <p>Review the concepts and open each answer when ready.</p>
+            <div className="exercises">
+              <Exercise
+                title="Exercise 1 · Why can't the effect callback itself be async?"
+                answer="An async function always returns a Promise. React expects an effect to return either nothing or a cleanup function, so define an inner async function, call it, and return cleanup from the effect itself."
+              >
+                Explain what goes wrong if an async useEffect callback returns a Promise instead of a cleanup function.
+              </Exercise>
+              <Exercise
+                title="Exercise 2 · Fetch post #1"
+                answer="Use loading, post, and error state. In useEffect create an AbortController, fetch /posts/1 with its signal, check response.ok, parse with response.json(), ignore AbortError, and abort in the cleanup function."
+              >
+                Describe the steps for a component that loads post #1 on mount and displays its title or an error.
+              </Exercise>
+              <Exercise
+                title="Exercise 3 · JSON.parse vs response.json"
+                answer="response.json() reads and parses the Fetch response body asynchronously and returns a Promise. JSON.parse(text) synchronously parses a string already in memory."
+              >
+                What is the difference between JSON.parse(text) and response.json()?
+              </Exercise>
+              <Exercise
+                title="Exercise 4 · Check status and content type"
+                answer="Read response.status and response.headers.get('content-type'), check response.ok before parsing, and then call response.json() when the content type is JSON."
+              >
+                A fetch returns HTTP 200 but the data seems wrong. Which response properties should you inspect before parsing?
+              </Exercise>
+            </div>
+          </section>
+
+          <section className="cheat-sheet" aria-labelledby="cheatsheet-title">
+            <h2 id="cheatsheet-title">API integration cheat sheet</h2>
+            <p>Small patterns to reuse when you build a data-driven component.</p>
+            <div className="cheat-grid">
+              <CheatCard title="Three states" code={`const [data, setData] = useState([]);
+const [loading, setLoading] = useState(true);
+const [error, setError] = useState("");`} />
+              <CheatCard title="Fetch in an effect" code={`useEffect(() => {
+  loadData();
+}, []);`} />
+              <CheatCard title="Check HTTP status" code={`if (!response.ok) {
+  throw new Error(\`HTTP \${response.status}\`);
+}`} />
+              <CheatCard title="POST JSON" code={`fetch(url, {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify(data)
+});`} />
+              <CheatCard title="Abort cleanup" code={`const controller = new AbortController();
+fetch(url, { signal: controller.signal });
+return () => controller.abort();`} />
+              <CheatCard title="Read JSON response" code={`const response = await fetch(url);
+if (!response.ok) throw new Error(response.status);
+const data = await response.json();`} />
+              <CheatCard title="REST methods" code={`GET     read
+POST    create
+PUT     replace
+PATCH   partially update
+DELETE  remove`} />
+              <CheatCard title="CORS" code={`API server allows the origin.
+Browser enforces that policy.
+Keep private keys on a server.`} />
+            </div>
+          </section>
+
+          <footer>Week 14 Monday · React API integration · Live examples use JSONPlaceholder’s public demo API.</footer>
+        </main>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("api-root")).render(<ApiLab />);
+  </script>
+</body>
+</html>

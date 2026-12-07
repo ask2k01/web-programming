@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#172554">
+  <meta name="description" content="Week 10_1 tasks on image loading, responsive formats, and measurable web performance.">
+  <title>Week 10_1 - Image Optimization Tasks</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, sans-serif; color: #172033; background: #f1f5f9; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 30px 16px 60px; line-height: 1.6; }
+    main { width: min(100%, 900px); margin: 0 auto; }
+    a { color: #1d4ed8; }
+    a:focus-visible, input:focus-visible { outline: 3px solid #b45309; outline-offset: 3px; }
+    .back-link { display: inline-block; margin-bottom: 24px; font-weight: 700; }
+    h1, h2 { color: #172554; line-height: 1.25; }
+    h1 { margin: 0; font-size: clamp(2rem, 6vw, 3rem); }
+    .intro, .muted { color: #475569; }
+    section { margin-top: 22px; padding: clamp(18px, 4vw, 26px); border: 1px solid #cbd5e1; border-radius: 16px; background: #fff; }
+    h2 { margin: 0 0 10px; font-size: 1.25rem; }
+    li + li { margin-top: 9px; }
+    .demo-links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+    .demo-links a { display: inline-block; padding: 9px 13px; border-radius: 9px; background: #172554; color: #fff; font-weight: 750; text-decoration: none; }
+    .checklist { display: grid; gap: 10px; padding: 0; list-style: none; }
+    .checklist label { display: flex; align-items: flex-start; gap: 10px; }
+    .checklist input { margin-top: 5px; accent-color: #1d4ed8; }
+    code { padding: 2px 5px; border-radius: 4px; background: #e2e8f0; overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="back-link" href="../index.html">← Back to portfolio</a>
+    <header>
+      <h1>Week 10_1: Optimize image delivery</h1>
+      <p class="intro">Practice loading the right image at the right time and size. Use the demonstrations, then apply the same techniques to a page you choose.</p>
+    </header>
+
+    <section aria-labelledby="tasks-heading">
+      <h2 id="tasks-heading">Tasks</h2>
+      <ol>
+        <li>Compare the first, eagerly loaded image with the below-the-fold images using <code>loading</code>, <code>fetchpriority</code>, and the Network panel.</li>
+        <li>Check how explicit <code>width</code> and <code>height</code> reserve space and help prevent layout shifts.</li>
+        <li>Inspect the responsive image example. Identify the WebP source, JPEG fallback, <code>srcset</code>, and <code>sizes</code>.</li>
+        <li>Apply lazy loading only to offscreen images, and select image candidates appropriate for the viewport.</li>
+        <li>Run Lighthouse before and after your changes using the same device and network settings. Record the values you actually measure in the Week 9_2 report.</li>
+      </ol>
+      <div class="demo-links">
+        <a href="../week 10/e1.html">Open image loading demo</a>
+        <a href="../week 10/e2.html">Open responsive image demo</a>
+      </div>
+    </section>
+
+    <section aria-labelledby="check-heading">
+      <h2 id="check-heading">Submission checklist</h2>
+      <ul class="checklist">
+        <li><label><input type="checkbox"> I can explain why the main visible image should not be lazy-loaded.</label></li>
+        <li><label><input type="checkbox"> My images include dimensions and useful alternative text.</label></li>
+        <li><label><input type="checkbox"> I tested responsive candidates and a format fallback.</label></li>
+        <li><label><input type="checkbox"> I recorded real before-and-after Lighthouse results.</label></li>
+      </ul>
+      <p class="muted">Checklist state is temporary and resets when this page is reloaded.</p>
+      <p><a href="../week 9_2/index.html">Open the Week 9_2 performance report →</a></p>
+    </section>
+  </main>
+</body>
+</html>

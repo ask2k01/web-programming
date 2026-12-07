@@ -854,14 +854,20 @@
     function WeatherDashboard() {
       const [latitude, setLatitude] = useState("37.46");
       const [longitude, setLongitude] = useState("127.01");
+      const [requestedCoordinates, setRequestedCoordinates] = useState({ latitude: "37.46", longitude: "127.01" });
       const [weather, setWeather] = useState(null);
       const [loading, setLoading] = useState(true);
       const [error, setError] = useState("");
 
       useEffect(() => {
-        const lat = Number(latitude);
-        const lon = Number(longitude);
-        if (!Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lon) || lon < -180 || lon > 180) {
+        const lat = Number(requestedCoordinates.latitude);
+        const lon = Number(requestedCoordinates.longitude);
+        if (
+          requestedCoordinates.latitude.trim() === "" ||
+          requestedCoordinates.longitude.trim() === "" ||
+          !Number.isFinite(lat) || lat < -90 || lat > 90 ||
+          !Number.isFinite(lon) || lon < -180 || lon > 180
+        ) {
           setWeather(null);
           setLoading(false);
           setError("Enter a latitude from −90 to 90 and longitude from −180 to 180.");
@@ -871,6 +877,7 @@
         const controller = new AbortController();
         setLoading(true);
         setError("");
+        setWeather(null);
         const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,wind_speed_10m,weather_code`;
 
         async function fetchWeather() {
@@ -883,7 +890,7 @@
           } catch (requestError) {
             if (requestError.name !== "AbortError") {
               setWeather(null);
-              setError(requestError.message);
+              setError(requestError.message || "Unable to load current weather.");
             }
           } finally {
             if (!controller.signal.aborted) setLoading(false);
@@ -892,16 +899,24 @@
 
         fetchWeather();
         return () => controller.abort();
-      }, [latitude, longitude]);
+      }, [requestedCoordinates]);
 
       return (
         <div>
-          <div className="demo-row">
+          <form
+            className="demo-row"
+            onSubmit={event => {
+              event.preventDefault();
+              setRequestedCoordinates({ latitude, longitude });
+            }}
+            noValidate
+          >
             <label className="subtle" htmlFor="weather-lat">Latitude</label>
-            <input className="text-input" id="weather-lat" type="number" step="any" value={latitude} onChange={event => setLatitude(event.target.value)} />
+            <input className="text-input" id="weather-lat" type="number" step="any" min="-90" max="90" value={latitude} onChange={event => setLatitude(event.target.value)} />
             <label className="subtle" htmlFor="weather-lon">Longitude</label>
-            <input className="text-input" id="weather-lon" type="number" step="any" value={longitude} onChange={event => setLongitude(event.target.value)} />
-          </div>
+            <input className="text-input" id="weather-lon" type="number" step="any" min="-180" max="180" value={longitude} onChange={event => setLongitude(event.target.value)} />
+            <button className="button" type="submit">Get weather</button>
+          </form>
           <p className="live-output" role="status" aria-live="polite">
             {loading ? "Loading current weather…" : error ? <span className="error">{error}</span> : null}
           </p>
@@ -909,9 +924,10 @@
             <div className="weather-result">
               <strong>{weatherDescriptions[weather.weather_code] || `Weather code ${weather.weather_code}`}</strong>
               <p>{weather.temperature_2m} °C · wind {weather.wind_speed_10m} km/h</p>
+              <p className="source-note">For {requestedCoordinates.latitude}, {requestedCoordinates.longitude}</p>
             </div>
           )}
-          <p className="source-note">Powered by Open-Meteo. Try latitude 120 to see input validation.</p>
+          <p className="source-note">Powered by Open-Meteo. Edit the coordinates, then choose Get weather. Try latitude 120 to see validation without an unnecessary API request.</p>
         </div>
       );
     }
@@ -1101,12 +1117,17 @@ const fullName = first + " " + last;`}
             <LessonCard
               number={13}
               title="Homework starter: weather dashboard"
-              description="Fetch current weather by coordinates. Try latitude 120 to test validation."
-              snippet={`useEffect(() => {
+              description="Submit valid coordinates to fetch weather. Editing fields does not start a request until you submit."
+              snippet={`function handleSubmit(event) {
+  event.preventDefault();
+  setRequestedCoordinates({ latitude, longitude });
+}
+
+useEffect(() => {
   const controller = new AbortController();
   fetch(weatherUrl, { signal: controller.signal });
   return () => controller.abort();
-}, [latitude, longitude]);`}
+}, [requestedCoordinates]);`}
             >
               <WeatherDashboard />
             </LessonCard>
